@@ -1,0 +1,72 @@
+﻿@page "/login"
+@using Personal.Models
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@rendermode InteractiveAuto
+
+<div class="container d-flex justify-content-center align-items-center" style="min-height: 80vh;">
+    <div class="card shadow-lg border-0" style="width: 100%; max-width: 400px; border-radius: 15px;">
+        <div class="card-body p-5">
+            <h2 class="text-center fw-bold mb-4">Bienvenido</h2>
+            <p class="text-muted text-center mb-4">Ingresa tus credenciales para continuar</p>
+
+            <EditForm Model="request" OnValidSubmit="OnLoginClick">
+                <DataAnnotationsValidator />
+
+                <div class="form-floating mb-3">
+                    <InputText @bind-Value="request.Email" class="form-control" id="floatingInput" placeholder="name@example.com" />
+                    <label for="floatingInput">Correo electrónico</label>
+                </div>
+
+                <div class="form-floating mb-4">
+                    <InputText @bind-Value="request.Password" type="password" class="form-control" id="floatingPassword" placeholder="Contraseña" />
+                    <label for="floatingPassword">Contraseña</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-bold" style="border-radius: 10px;">
+                    Acceder
+                </button>
+            </EditForm>
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger mt-3 text-center" style="border-radius: 10px;">
+                    @errorMessage
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private LoginRequest request = new();
+    private string? errorMessage;
+
+    private async Task OnLoginClick()
+    {
+        errorMessage = null; // Limpiamos errores anteriores
+
+        try
+        {
+            // Enviamos los datos al controlador AuthController que creamos
+            var response = await Http.PostAsJsonAsync("api/auth/login", request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                // Si el servidor responde con éxito, redirigimos al Home
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+                // Si falla (ej. 401 Unauthorized), mostramos el error
+                errorMessage = "Correo o contraseña incorrectos. Inténtalo de nuevo.";
+            }
+        }
+        catch (Exception ex)
+        {
+            // Captura errores de conexión o si el servidor está apagado
+            errorMessage = "No se pudo conectar con el servidor.";
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+}
